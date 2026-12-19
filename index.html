@@ -255,11 +255,13 @@ a{color:#121212}a:hover{color:#000}
 <p style="margin: 0; font-size: 18px; color: #C9C5BC">Send us a sample of dealer cars. We'll send back the videos.</p>
 <p style="margin: 8px 0 0; font-size: 15px; color: #A8A49B">Leave a message here and it goes straight to our inbox.</p>
 </div>
-<form action="https://formsubmit.co/johnalmeida02@yahoo.com" method="POST" style="flex: 1 1 420px; max-width: 520px; display: flex; flex-direction: column; gap: 14px; background: #1C1B19; border: 1px solid #2E2C28; border-radius: 20px; padding: 28px">
+<form id="contact-form" action="https://formsubmit.co/johnalmeida02@yahoo.com" method="POST" style="flex: 1 1 420px; max-width: 520px; display: flex; flex-direction: column; gap: 14px; background: #1C1B19; border: 1px solid #2E2C28; border-radius: 20px; padding: 28px">
 <input type="hidden" name="_subject" value="New message from pics2video.com">
 <input type="hidden" name="_template" value="table">
 <input type="hidden" name="_next" value="https://pics2video.com/#sent">
+<input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display: none">
 <div id="sent" role="status" style="align-items: center; gap: 10px; background: rgba(255,122,69,0.14); border: 1px solid #FF7A45; border-radius: 12px; padding: 12px 14px; font-size: 15px; color: #F5F4F0"><span aria-hidden="true" style="flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; background: #FF7A45; color: #121212; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">✓</span>Thanks, your message is on its way.</div>
+<div id="send-error" role="alert" style="display: none; background: rgba(229,72,77,0.14); border: 1px solid #E5484D; border-radius: 12px; padding: 12px 14px; font-size: 15px; color: #F5F4F0"></div>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #C9C5BC">Name<input type="text" name="name" required autocomplete="name" style="width: 100%; box-sizing: border-box; background: #121212; border: 1px solid #3A3833; border-radius: 12px; padding: 12px 14px; color: #F5F4F0; font: inherit; font-size: 16px"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #C9C5BC">Work email<input type="email" name="email" required autocomplete="email" style="width: 100%; box-sizing: border-box; background: #121212; border: 1px solid #3A3833; border-radius: 12px; padding: 12px 14px; color: #F5F4F0; font: inherit; font-size: 16px"></label>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #C9C5BC"><span>Company <span style="font-weight: 400; color: #8A867D">(optional)</span></span><input type="text" name="company" autocomplete="organization" style="width: 100%; box-sizing: border-box; background: #121212; border: 1px solid #3A3833; border-radius: 12px; padding: 12px 14px; color: #F5F4F0; font: inherit; font-size: 16px"></label>
@@ -269,9 +271,37 @@ a{color:#121212}a:hover{color:#000}
 </div>
 <div style="max-width: 1120px; margin: 0 auto; padding: 24px; border-top: 1px solid #2E2C28; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; color: #A8A49B">
 <span>© 2026 pics2video</span>
-<a href="#contact" style="color: #C9C5BC">Send us a message</a>
 </div>
 </section>
 </div>
+<script>
+(function () {
+  var form = document.getElementById('contact-form');
+  if (!form || !window.fetch || !window.FormData) return;
+  var btn = form.querySelector('button[type="submit"]');
+  var sent = document.getElementById('sent');
+  var err = document.getElementById('send-error');
+  var label = btn.textContent;
+  var endpoint = form.getAttribute('action').replace('https://formsubmit.co/', 'https://formsubmit.co/ajax/');
+  function done() { btn.disabled = false; btn.textContent = label; btn.style.opacity = ''; }
+  function fail(text) { err.textContent = text; err.style.display = 'block'; }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (form.elements._honey && form.elements._honey.value) return;
+    var data = {};
+    new FormData(form).forEach(function (v, k) { if (k !== '_next' && k !== '_honey') data[k] = v; });
+    btn.disabled = true; btn.textContent = 'Sending…'; btn.style.opacity = '0.7';
+    err.style.display = 'none'; sent.style.display = 'none';
+    fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && String(res.j.success) === 'true') { form.reset(); sent.style.display = 'flex'; }
+        else { fail(res.j && res.j.message ? res.j.message : 'The message could not be sent. Please try again in a minute.'); }
+      })
+      .catch(function () { fail('The message could not be sent. Please check your connection and try again.'); })
+      .then(done);
+  });
+})();
+</script>
 </body>
 </html>
